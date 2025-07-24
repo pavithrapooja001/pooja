@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public abstract class AbstractJdbcFlowTopologyRepositoryTest extends AbstractFlowTopologyRepositoryTest {
@@ -25,6 +26,7 @@ public abstract class AbstractJdbcFlowTopologyRepositoryTest extends AbstractFlo
         FlowWithSource flow = FlowWithSource.builder()
             .id("flow-a")
             .namespace("io.kestra.tests")
+            .tenantId(MAIN_TENANT)
             .revision(1)
             .build();
 
