@@ -56,8 +56,9 @@ jobs:
   Docker:
     name: Publish Docker
     needs: build-artifacts
-    uses: ./.github/workflows/workflow-publish-docker.yml
-    if: startsWith(github.ref, 'refs/heads/develop') || github.event.inputs.publish-docker == 'true'
+    uses: ./.github/workflows/docker.yml
+    # FIXME
+    if: startsWith(github.ref, 'refs/heads/refactor/simplify-release-docker-ci') || github.event.inputs.publish-docker == 'true'
     with:
       force-download-artifact: 'false'
       plugin-version: ${{ github.event.inputs.plugin-version != null && github.event.inputs.plugin-version || 'LATEST' }}
