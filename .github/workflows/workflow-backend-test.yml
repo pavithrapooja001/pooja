@@ -20,6 +20,7 @@ permissions:
   contents: write
   checks: write
   actions: read
+  pull-requests: write
 
 jobs:
   test:
@@ -57,10 +58,11 @@ jobs:
         run: |
           echo $GOOGLE_SERVICE_ACCOUNT | base64 -d > ~/.gcp-service-account.json
           export GOOGLE_APPLICATION_CREDENTIALS=$HOME/.gcp-service-account.json
-          ./gradlew check javadoc --parallel
+          ./gradlew check javadoc
 
       # report test
       - name: Test - Publish Test Results
+        id: publish_test_results
         uses: dorny/test-reporter@v2
         if: always()
         with:
@@ -70,16 +72,35 @@ jobs:
           list-suites: 'failed'
           list-tests: 'failed'
           fail-on-error: 'false'
+          use-actions-summary: 'false'
           token: ${{ secrets.GITHUB_AUTH_TOKEN }}
 
-      # Sonar
-      - name: Test - Analyze with Sonar
-        if: env.SONAR_TOKEN != ''
+      - name: Comment PR with test result
+        uses: actions/github-script@v7
+        if: always()
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_AUTH_TOKEN }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        shell: bash
-        run: ./gradlew sonar --info
+          JSON_REPORT_URL: ${{ steps.publish_test_results.outputs.url }}
+        with:
+          script: |
+            const jsonReportUrl = process.env.JSON_REPORT_URL;
+            const result = await github.request(jsonReportUrl)
+            console.log(result)
+            // note: an issue is the same as a PR in this API
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: result.data.output.summary
+            })
+
+#      # Sonar
+#      - name: Test - Analyze with Sonar
+#        if: env.SONAR_TOKEN != ''
+#        env:
+#          GITHUB_TOKEN: ${{ secrets.GITHUB_AUTH_TOKEN }}
+#          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+#        shell: bash
+#        run: ./gradlew sonar --info
 
       # GCP
       - name: GCP - Auth with unit test account
